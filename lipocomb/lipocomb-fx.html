@@ -1,0 +1,334 @@
+<!-- LIPOCOMB | Capa de efectos visuales (Three.js) | v1.0
+     COMO USAR: pegue este codigo en un bloque "HTML personalizado" situado JUSTO DESPUES del bloque principal
+     de la pagina 1/3 (o al final de ese bloque, antes del ultimo </div>). No cambia ningun texto, cifra ni referencia:
+     solo anade efectos. Si Three.js no carga (sin red, CSP, navegador antiguo) la pagina queda exactamente como antes.
+     Respeta "reducir movimiento": en ese caso no hay animaciones, solo una imagen fija. -->
+<style>
+/* lienzos WebGL */
+#lch canvas.fx-canvas{position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity 1.6s cubic-bezier(.16,1,.3,1)}
+#lch canvas.fx-canvas.is-on{opacity:1}
+#lch .lch-hero>canvas.fx-canvas{height:min(1000px,100%);-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+#lch .lch-stage>canvas.fx-canvas,#lch .lch-close__panel>canvas.fx-canvas{mix-blend-mode:screen;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 45%);mask-image:linear-gradient(180deg,transparent 0,#000 45%)}
+
+/* barra de progreso de lectura */
+#lch .fx-progress{position:fixed;z-index:9990;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,#27458D,#5FC352 60%,#86DC79);transform-origin:0 50%;transform:scaleX(var(--fx-p,0));pointer-events:none}
+
+/* titular: brillo sobre "meta de c-LDL" */
+#lch.fx .lch-hero__t .lch-hl{background:linear-gradient(100deg,#1E7B3C 0%,#21803A 35%,#4DB33F 50%,#21803A 65%,#1E7B3C 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:fxShine 6s ease-in-out 1.4s infinite}
+@keyframes fxShine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+
+/* tarjeta de metas: halo y borde de color que gira */
+@property --fx-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+#lch.fx .lch-hc::before{content:"";position:absolute;z-index:-1;left:4%;right:4%;top:6%;bottom:calc(clamp(72px,8vw,120px) + 2%);border-radius:40px;background:conic-gradient(from var(--fx-a),rgba(95,195,82,.55),rgba(39,69,141,.5),rgba(229,72,77,.35),rgba(95,195,82,.55));filter:blur(48px);opacity:.42;animation:fxSpin 14s linear infinite;pointer-events:none}
+#lch.fx .lch-app{position:relative}
+#lch.fx .lch-app::after{content:"";position:absolute;inset:0;z-index:3;padding:1px;border-radius:inherit;background:conic-gradient(from var(--fx-a),transparent 0deg,rgba(95,195,82,.9) 40deg,transparent 110deg,transparent 200deg,rgba(39,69,141,.7) 240deg,transparent 300deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:fxSpin 9s linear infinite;pointer-events:none}
+@keyframes fxSpin{to{--fx-a:360deg}}
+
+/* indicador: arco luminoso */
+#lch.fx .g-arc{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--zc) 55%,transparent))}
+#lch.fx .lch-ruler__fill{box-shadow:0 0 14px color-mix(in srgb,var(--zc) 60%,transparent)}
+
+/* tarjetas: foco que sigue al puntero */
+#lch.fx .lch-jc::before,#lch.fx .lch-bc--esc::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(360px circle at var(--fx-x,50%) var(--fx-y,-30%),rgba(95,195,82,.16),transparent 65%);opacity:0;transition:opacity .4s;pointer-events:none}
+#lch.fx .lch-jc.is-here::before,#lch.fx .lch-bc--esc::before{background:radial-gradient(360px circle at var(--fx-x,50%) var(--fx-y,-30%),rgba(134,220,121,.22),transparent 65%)}
+#lch.fx .lch-jc:hover::before,#lch.fx .lch-bc--esc:hover::before{opacity:1}
+
+/* botones magneticos */
+#lch.fx [data-fx-mag]{transition:background-color .25s,color .25s,border-color .25s,transform .5s cubic-bezier(.16,1,.3,1)}
+#lch.fx [data-fx-mag].is-mag{transition:background-color .25s,color .25s,border-color .25s,transform .12s linear}
+
+@media (prefers-reduced-motion:reduce){
+#lch .fx-progress{display:none}
+#lch.fx .lch-hero__t .lch-hl,#lch.fx .lch-hc::before,#lch.fx .lch-app::after{animation:none!important}
+}
+</style>
+<script type="module">
+const root = document.getElementById("lch");
+if (root && root.dataset.fx !== "1") {
+  root.dataset.fx = "1";
+  root.classList.add("fx");
+
+  const mq = (s) => !!(window.matchMedia && window.matchMedia(s).matches);
+  const reduce = mq("(prefers-reduced-motion: reduce)");
+  const fine = mq("(hover: hover) and (pointer: fine)");
+  const small = mq("(max-width: 760px)");
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  const $ = (s, c) => (c || root).querySelector(s);
+  const $$ = (s, c) => [...(c || root).querySelectorAll(s)];
+
+  /* ---------- 1. Efectos sin WebGL ---------- */
+
+  // barra de progreso de lectura
+  if (!reduce) {
+    const bar = document.createElement("i");
+    bar.className = "fx-progress";
+    bar.setAttribute("aria-hidden", "true");
+    root.appendChild(bar);
+    let raf = 0;
+    const upd = () => {
+      raf = 0;
+      const r = root.getBoundingClientRect(), h = window.innerHeight || 800;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - h)));
+      bar.style.setProperty("--fx-p", p.toFixed(4));
+    };
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
+    upd();
+  }
+
+  // foco que sigue al puntero en las tarjetas
+  if (fine && !reduce) {
+    $$(".lch-jc,.lch-bc--esc").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--fx-x", (e.clientX - r.left).toFixed(0) + "px");
+        el.style.setProperty("--fx-y", (e.clientY - r.top).toFixed(0) + "px");
+      });
+    });
+    // botones magneticos
+    $$(".lch-btn,.lch-go").forEach((b) => {
+      b.setAttribute("data-fx-mag", "");
+      const k = b.classList.contains("lch-go") ? 0.12 : 0.28;
+      b.addEventListener("pointermove", (e) => {
+        const r = b.getBoundingClientRect();
+        const x = (e.clientX - r.left - r.width / 2) * k, y = (e.clientY - r.top - r.height / 2) * k * 1.4;
+        b.classList.add("is-mag");
+        b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      });
+      b.addEventListener("pointerleave", () => { b.classList.remove("is-mag"); b.style.transform = ""; });
+    });
+  }
+
+  // contador "≥50%" al entrar en pantalla (el texto final siempre es el original)
+  const big = $(".lch-bc--red .lch-big");
+  if (big && !reduce && "IntersectionObserver" in window) {
+    const final = big.textContent, m = final.match(/^(\D*)(\d+)(\D*)$/);
+    if (m) {
+      const io = new IntersectionObserver((es) => {
+        if (!es[0].isIntersecting) return;
+        io.disconnect();
+        const to = +m[2], t0 = performance.now(), d = 1300;
+        const step = (t) => {
+          const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 4);
+          big.textContent = m[1] + Math.round(to * e) + m[3];
+          if (p < 1) requestAnimationFrame(step); else big.textContent = final;
+        };
+        requestAnimationFrame(step);
+      }, { threshold: 0.6 });
+      io.observe(big);
+    }
+  }
+
+  /* ---------- 2. Escenas Three.js ---------- */
+
+  const canGL = (() => {
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); }
+    catch (e) { return false; }
+  })();
+
+  if (canGL && !saveData) {
+    let THREE = null;
+    try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"); }
+    catch (e) { THREE = null; }
+    if (THREE) startScenes(THREE);
+  }
+
+  function startScenes(THREE) {
+    const scenes = [];
+    const DPR = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75);
+
+    function makeScene(host, build) {
+      const canvas = document.createElement("canvas");
+      canvas.className = "fx-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      host.insertBefore(canvas, host.firstChild);
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "low-power" });
+      } catch (e) { canvas.remove(); return null; }
+      renderer.setPixelRatio(DPR);
+      renderer.setClearColor(0x000000, 0);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+      const s = { host, canvas, renderer, scene, camera, visible: false, mouse: new THREE.Vector2(), tmouse: new THREE.Vector2(), tick: () => {} };
+      build(s);
+      const resize = () => {
+        const w = canvas.clientWidth || host.clientWidth, h = canvas.clientHeight || host.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        if (s.onResize) s.onResize(w, h);
+        if (reduce) render(s, 0);
+      };
+      new ResizeObserver(resize).observe(host);
+      resize();
+      if (fine && !reduce) {
+        host.addEventListener("pointermove", (e) => {
+          const r = host.getBoundingClientRect();
+          s.tmouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+        });
+        host.addEventListener("pointerleave", () => s.tmouse.set(0, 0));
+      }
+      new IntersectionObserver((es) => { s.visible = es[0].isIntersecting; if (s.visible) loop(); }, { rootMargin: "120px" }).observe(host);
+      requestAnimationFrame(() => canvas.classList.add("is-on"));
+      scenes.push(s);
+      if (reduce) render(s, 0);
+      return s;
+    }
+
+    function render(s, t) { s.tick(t); s.renderer.render(s.scene, s.camera); }
+
+    let running = false;
+    const t0 = performance.now();
+    function loop() {
+      if (reduce || running) return;
+      running = true;
+      const frame = () => {
+        const active = !document.hidden && scenes.some((s) => s.visible);
+        if (!active) { running = false; return; }
+        const t = (performance.now() - t0) / 1000;
+        scenes.forEach((s) => {
+          if (!s.visible) return;
+          s.mouse.lerp(s.tmouse, 0.05);
+          render(s, t);
+        });
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) loop(); });
+
+    const css = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
+    const col = (v, fb) => { try { return new THREE.Color(v || fb); } catch (e) { return new THREE.Color(fb); } };
+
+    /* 2a. Hero: particulas de lipoproteina que flotan (tenidas con el color del nivel de riesgo elegido) */
+    const hero = $(".lch-hero");
+    if (hero) makeScene(hero, (s) => {
+      const N = small ? 70 : 150;
+      const pos = new Float32Array(N * 3), size = new Float32Array(N), seed = new Float32Array(N), mix = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        pos[i * 3] = (Math.random() * 2 - 1) * 13;
+        pos[i * 3 + 1] = (Math.random() * 2 - 1) * 8;
+        pos[i * 3 + 2] = -Math.random() * 16 + 2;
+        size[i] = 0.5 + Math.pow(Math.random(), 2.2) * 2.4;
+        seed[i] = Math.random();
+        mix[i] = Math.random();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+      g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+      g.setAttribute("aMix", new THREE.BufferAttribute(mix, 1));
+      const u = {
+        uTime: { value: 0 }, uPx: { value: DPR }, uScroll: { value: 0 }, uH: { value: 800 },
+        uA: { value: col("#27458D") }, uB: { value: col("#5FC352") }, uRisk: { value: col("#E5484D") },
+      };
+      const m = new THREE.ShaderMaterial({
+        uniforms: u, transparent: true, depthWrite: false,
+        vertexShader: `
+          attribute float aSize; attribute float aSeed; attribute float aMix;
+          uniform float uTime; uniform float uPx; uniform float uScroll; uniform float uH;
+          varying float vMix; varying float vAlpha; varying float vSeed;
+          void main(){
+            vec3 p = position;
+            float t = uTime*0.18 + aSeed*6.2831;
+            p.x += sin(t*0.9 + p.y*0.3)*0.45;
+            p.y += cos(t*0.7 + p.x*0.25)*0.45 + uScroll*(0.6 + aSeed*0.8);
+            p.z += sin(t*0.5)*0.4;
+            p.y = mod(p.y + 9.0, 18.0) - 9.0;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = aSize * uPx * (uH / 5.5) * (1.0 / -mv.z);
+            vMix = aMix; vSeed = aSeed;
+            vAlpha = smoothstep(24.0, 7.0, -mv.z) * smoothstep(0.5, 3.0, -mv.z);
+          }`,
+        fragmentShader: `
+          uniform vec3 uA; uniform vec3 uB; uniform vec3 uRisk;
+          varying float vMix; varying float vAlpha; varying float vSeed;
+          void main(){
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            float r = length(uv);
+            if (r > 1.0) discard;
+            float body = smoothstep(1.0, 0.7, r);
+            float rim = smoothstep(0.58, 0.78, r) * smoothstep(1.0, 0.84, r);
+            float ang = atan(uv.y, uv.x);
+            float apo = smoothstep(0.6, 0.98, sin(ang * 6.0 + vSeed * 40.0)) * rim;
+            float hl = smoothstep(0.55, 0.0, length(uv - vec2(-0.32, 0.36)));
+            vec3 base = vMix < 0.45 ? uA : (vMix < 0.8 ? uB : uRisk);
+            vec3 c = mix(base, vec3(1.0), hl * 0.55);
+            float a = (body * 0.12 + rim * 0.38 + apo * 0.34 + hl * 0.14) * vAlpha;
+            gl_FragColor = vec4(c, a);
+          }`,
+      });
+      s.scene.add(new THREE.Points(g, m));
+      s.camera.position.set(0, 0, 9);
+      s.onResize = (w, h) => { u.uH.value = h; };
+      const target = col("#E5484D");
+      const read = $(".lch-read");
+      const sync = () => { if (read) target.copy(col(css(read, "--zc"), "#E5484D")); if (reduce) u.uRisk.value.copy(target); };
+      if (read) new MutationObserver(sync).observe(read, { attributes: true, attributeFilter: ["style"] });
+      sync();
+      u.uRisk.value.copy(target);
+      s.tick = (t) => {
+        u.uTime.value = t;
+        u.uScroll.value = (window.scrollY || 0) * 0.004;
+        u.uRisk.value.lerp(target, 0.06);
+        s.camera.position.x = s.mouse.x * 1.1;
+        s.camera.position.y = s.mouse.y * 0.7;
+        s.camera.lookAt(0, 0, -4);
+      };
+    });
+
+    /* 2b. Paneles oscuros: superficie ondulada de puntos que reacciona al puntero */
+    const wave = (host) => makeScene(host, (s) => {
+      const CX = small ? 70 : 130, CZ = small ? 34 : 56, SP = 0.34;
+      const n = CX * CZ, pos = new Float32Array(n * 3), rnd = new Float32Array(n);
+      for (let x = 0, i = 0; x < CX; x++) for (let z = 0; z < CZ; z++, i++) {
+        pos[i * 3] = (x - CX / 2) * SP;
+        pos[i * 3 + 2] = (z - CZ / 2) * SP - 2;
+        rnd[i] = Math.random();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
+      const u = { uTime: { value: 0 }, uPx: { value: DPR }, uMouse: { value: s.mouse }, uH: { value: 600 } };
+      const m = new THREE.ShaderMaterial({
+        uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `
+          attribute float aRand;
+          uniform float uTime; uniform float uPx; uniform vec2 uMouse; uniform float uH;
+          varying float vH; varying float vA;
+          void main(){
+            vec3 p = position;
+            vec2 mp = vec2(uMouse.x * 10.0, -uMouse.y * 5.0 - 2.0);
+            float d = distance(p.xz, mp);
+            float h = sin(p.x*0.42 + uTime*0.55)*0.42 + cos(p.z*0.55 + uTime*0.4)*0.32 + sin((p.x + p.z)*0.22 - uTime*0.28)*0.32;
+            h += 0.9 * exp(-d*d*0.06);
+            p.y = h;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = uPx * (0.9 + aRand*1.1) * (uH / 60.0) * (1.0 / -mv.z) * 6.0;
+            vH = h; vA = smoothstep(26.0, 5.0, -mv.z) * (0.55 + aRand*0.45);
+          }`,
+        fragmentShader: `
+          varying float vH; varying float vA;
+          void main(){
+            float r = length(gl_PointCoord * 2.0 - 1.0);
+            if (r > 1.0) discard;
+            float a = smoothstep(1.0, 0.0, r);
+            vec3 c = mix(vec3(0.33, 0.47, 0.85), vec3(0.53, 0.86, 0.47), smoothstep(-0.4, 0.9, vH));
+            gl_FragColor = vec4(c, a * vA * 0.55);
+          }`,
+      });
+      s.scene.add(new THREE.Points(g, m));
+      s.camera.position.set(0, 4.2, 9.5);
+      s.camera.lookAt(0, 0, -3);
+      s.onResize = (w, h) => { u.uH.value = h; };
+      s.tick = (t) => { u.uTime.value = t; };
+    });
+    const stage = $(".lch-stage"), close = $(".lch-close__panel");
+    if (stage) wave(stage);
+    if (close) wave(close);
+  }
+}
+</script>
