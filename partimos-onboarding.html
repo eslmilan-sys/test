@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Partimos — Onboarding Animado (30s)</title>
+  <!-- Google Fonts: Montserrat 400, 600, 700, 800 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --white: #FFFFFF;
+      --alabaster: #FAF6F0;
+      --bg-desktop: #F3F0EB;
+      --blue: #1C77FF;
+      --blue-hover: #1466E3;
+      --espresso: #210D0F;
+      --border-soft: #E5DFD5;
+      --muted: #6E6562;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--espresso);
+      touch-action: manipulation;
+      overflow: hidden;
+    }
+
+    /* Desktop (> 600px): Centered 390x820 rounded mobile preview frame on #F3F0EB */
+    body {
+      background: var(--bg-desktop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 390px;
+      height: min(820px, 94dvh);
+      background: var(--white);
+      border-radius: 36px;
+      box-shadow:
+        0 28px 64px -16px rgba(33, 13, 15, 0.14),
+        0 8px 24px -6px rgba(33, 13, 15, 0.07),
+        0 0 0 1px rgba(33, 13, 15, 0.06);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Smartphone-first (<= 600px): Full viewport 100vw x 100dvh, zero desktop bezel */
+    @media (max-width: 600px) {
+      body {
+        background: var(--white);
+      }
+      .app-shell {
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Main Card Area above the 48px bottom control strip */
+    .app-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+      overflow: hidden;
+    }
+
+    /* Top Bar Overlaid Gently Inside Upper Area */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px 8px;
+      pointer-events: none;
+    }
+
+    .top-spacer {
+      width: 60px;
+    }
+
+    .act-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .act-pill {
+      height: 6px;
+      width: 7px;
+      border-radius: 999px;
+      border: none;
+      background: #DED8CE;
+      cursor: pointer;
+      padding: 0;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .act-pill.active {
+      width: 24px;
+      background: var(--blue);
+    }
+
+    .act-pill.completed {
+      background: rgba(28, 119, 255, 0.42);
+    }
+
+    .skip-btn {
+      width: 60px;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--espresso);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.25s ease, transform 0.14s ease;
+    }
+
+    .skip-btn:active {
+      transform: scale(0.94);
+    }
+
+    .skip-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Upper 56%: Crisp HTML5 2D Canvas Stage with 28px Rounded Bottom Corners */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 56%;
+      flex-shrink: 0;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      overflow: hidden;
+      background: var(--white);
+    }
+
+    canvas#stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Lightweight 3% Risograph Paper Grain Overlay (CSS SVG feTurbulence, zero GPU canvas loops) */
+    .risograph-grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.03;
+      mix-blend-mode: multiply;
+      z-index: 10;
+    }
+
+    /* Lower 44%: Spotless Pure White UI Zone */
+    .ui-zone {
+      flex: 1;
+      min-height: 0;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px 14px;
+      text-align: center;
+      position: relative;
+      z-index: 12;
+    }
+
+    .headline-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .headline-wrap.hidden-text {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .headline {
+      font-weight: 800;
+      font-size: clamp(21px, 5.6vw, 24px);
+      line-height: 1.22;
+      letter-spacing: -0.025em;
+      color: var(--espresso);
+      max-width: 320px;
+    }
+
+    .headline .blue {
+      color: var(--blue);
+    }
+
+    /* Primary Button Area */
+    .cta-area {
+      width: 100%;
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .cta-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cta-group.is-hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      border: none;
+      background: var(--blue);
+      color: var(--white);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-outline {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--white);
+      color: var(--espresso);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.14s ease;
+    }
+
+    .btn-outline:hover {
+      background: var(--alabaster);
+    }
+
+    .btn-outline:active {
+      transform: scale(0.97);
+    }
+
+    /* Slim 48px Mobile Control Strip Pinned at Very Bottom */
+    .control-strip {
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--alabaster);
+      border-top: 1px solid #EAE4DA;
+      padding: 0 12px;
+      padding-bottom: env(safe-area-inset-bottom);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .ctrl-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--white);
+      color: var(--espresso);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(33, 13, 15, 0.08);
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.91);
+    }
+
+    .timecode {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--espresso);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .scrubber {
+      flex: 1;
+      min-width: 60px;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: #DED8CE;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--blue);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(28, 119, 255, 0.35);
+    }
+
+    .scrubber::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border: none;
+      border-radius: 50%;
+      background: var(--blue);
+      cursor: pointer;
+    }
+
+    .act-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--blue);
+      background: rgba(28, 119, 255, 0.1);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* Inline Toast Feedback (replaces alert) */
+    .toast {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--espresso);
+      color: var(--white);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Main App Card -->
+    <div class="app-card">
+      <!-- Top Bar Overlaid Gently Inside Upper Area -->
+      <header class="top-bar">
+        <div class="top-spacer"></div>
+        <div class="act-pills" role="tablist" aria-label="Actos de onboarding">
+          <button class="act-pill" data-act="1" data-jump="2.5" type="button" aria-label="Ir al Acto 1"></button>
+          <button class="act-pill" data-act="2" data-jump="9.5" type="button" aria-label="Ir al Acto 2"></button>
+          <button class="act-pill" data-act="3" data-jump="17.5" type="button" aria-label="Ir al Acto 3"></button>
+          <button class="act-pill" data-act="4" data-jump="24.5" type="button" aria-label="Ir al Acto 4"></button>
+        </div>
+        <button class="skip-btn" id="skipBtn" type="button">Omitir</button>
+      </header>
+
+      <!-- Upper 56%: Crisp HTML5 2D Canvas Stage (NO tap-to-pause bound here) -->
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stageCanvas"></canvas>
+        <!-- Lightweight 3% Risograph Paper Grain Overlay via SVG feTurbulence -->
+        <svg class="risograph-grain" aria-hidden="true">
+          <filter id="risoNoise">
+            <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#risoNoise)" />
+        </svg>
+      </div>
+
+      <!-- Lower 44%: Spotless Pure White UI Zone -->
+      <section class="ui-zone">
+        <div class="headline-wrap hidden-text" id="headlineWrap">
+          <h1 class="headline" id="headlineEl"></h1>
+        </div>
+
+        <div class="cta-area">
+          <!-- Acts 1-3: Siguiente -->
+          <div class="cta-group is-hidden" id="nextGroup">
+            <button class="btn-primary" id="nextBtn" type="button">Siguiente</button>
+          </div>
+
+          <!-- Act 4: Crear cuenta + Iniciar sesión -->
+          <div class="cta-group is-hidden" id="authGroup">
+            <button class="btn-primary" id="signupBtn" type="button">Crear cuenta</button>
+            <button class="btn-outline" id="loginBtn" type="button">Iniciar sesión</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Compact 48px Mobile Control Strip Pinned at Very Bottom -->
+    <footer class="control-strip" aria-label="Controles de reproducción">
+      <button class="ctrl-btn" id="playPauseBtn" type="button" aria-label="Reproducir o pausar">
+        <svg id="pauseIcon" width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+          <rect x="2" y="1.5" width="3" height="9" rx="1" />
+          <rect x="7" y="1.5" width="3" height="9" rx="1" />
+        </svg>
+        <svg id="playIcon" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" style="display:none;">
+          <path d="M2.5 1.8C2.5 1.3 3.05 1 3.48 1.26L10.2 5.46C10.6 5.71 10.6 6.29 10.2 6.54L3.48 10.74C3.05 11 2.5 10.7 2.5 10.2V1.8Z" />
+        </svg>
+      </button>
+
+      <button class="ctrl-btn" id="restartBtn" type="button" aria-label="Reiniciar">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+
+      <span class="timecode" id="timecode">00.0s / 30.0s</span>
+      <input class="scrubber" id="scrubber" type="range" min="0" max="30" step="0.05" value="0" aria-label="Línea de tiempo" />
+      <span class="act-badge" id="actBadge">Intro</span>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /**
+     * PARTIMOS — 30-SECOND MOBILE-FIRST EDITORIAL 2D ONBOARDING ENGINE
+     * Continuous 60fps playback (0.0s -> 30.0s), silent, zero external libraries.
+     */
+    (function () {
+      const DURATION = 30.0;
+
+      // Exact Color Tokens
+      const C = {
+        white: '#FFFFFF',
+        alabaster: '#FAF6F0',
+        blue: '#1C77FF',
+        espresso: '#210D0F',
+        sky: '#7CC4FF',
+        sea: '#4ED1E0',
+        marigold: '#FFD45C',
+        apricot: '#FF964F',
+        emerald: '#2C8C68',
+        sage: '#5CC487',
+        lilac: '#A7B8FF',
+        road: '#3D3F4A',
+        coral: '#FF6B6B'
+      };
+
+      // DOM References
+      const stageWrap = document.getElementById('stageWrap');
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const headlineWrap = document.getElementById('headlineWrap');
+      const headlineEl = document.getElementById('headlineEl');
+      const nextGroup = document.getElementById('nextGroup');
+      const authGroup = document.getElementById('authGroup');
+      const skipBtn = document.getElementById('skipBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const signupBtn = document.getElementById('signupBtn');
+      const loginBtn = document.getElementById('loginBtn');
+      const actPills = Array.from(document.querySelectorAll('.act-pill'));
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const restartBtn = document.getElementById('restartBtn');
+      const timecodeEl = document.getElementById('timecode');
+      const scrubberEl = document.getElementById('scrubber');
+      const actBadgeEl = document.getElementById('actBadge');
+      const toastEl = document.getElementById('toast');
+
+      // Playback State (starts playing immediately)
+      let currentTime = 0.0;
+      let isPlaying = true;
+      let lastTime = null;
+      let activeCopyId = -1;
+      let toastTimer = null;
+
+      // Canvas Logical Dimensions
+      let W = 390;
+      let H = 440;
+
+      // Safe Canvas Resize (never resets currentTime or breaks playback)
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(120, rect.width || 390);
+        H = Math.max(120, rect.height || 440);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+
+      // ============================================================
+      // SAFE MATH, EASING & CUSTOM ROUNDED RECT HELPER (NO ctx.roundRect)
+      // ============================================================
+      const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const range = (t, s, e) => clamp((t - s) / Math.max(0.0001, e - s), 0, 1);
+      const safeR = (r) => Math.max(0.5, Number.isFinite(r) ? r : 0.5);
+      const safeS = (s) => Math.max(0.001, Number.isFinite(s) ? s : 0.001);
+
+      function easeInOutCubic(t) {
+        const x = clamp(t, 0, 1);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      }
+
+      function easeOutCubic(t) {
+        const x = clamp(t, 0, 1);
+        return 1 - Math.pow(1 - x, 3);
+      }
+
+      function easeOutBack(t, overshoot = 1.35) {
+        const x = clamp(t, 0, 1);
+        const c1 = overshoot;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function hexToRgb(hex) {
+        // Accept rgb(...) strings too (lerpColor results get nested)
+        const m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(hex);
+        if (m) return [+m[1], +m[2], +m[3]];
+        const h = hex.replace('#', '');
+        return [
+          parseInt(h.slice(0, 2), 16),
+          parseInt(h.slice(2, 4), 16),
+          parseInt(h.slice(4, 6), 16)
+        ];
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const k = clamp(t, 0, 1);
+        const a = hexToRgb(hexA);
+        const b = hexToRgb(hexB);
+        return `rgb(${Math.round(lerp(a[0], b[0], k))},${Math.round(lerp(a[1], b[1], k))},${Math.round(lerp(a[2], b[2], k))})`;
+      }
+
+      function blinkAt(t, center, duration = 0.24) {
+        const d = Math.abs(t - center) / (duration * 0.5);
+        if (d >= 1) return 0;
+        return Math.cos(d * Math.PI * 0.5);
+      }
+
+      /**
+       * Pure custom rounded rectangle helper (compatible with all mobile WebViews)
+       */
+      function drawRoundedRect(c, x, y, w, h, tl, tr, br, bl) {
+        const sw = Math.max(0, w);
+        const sh = Math.max(0, h);
+        const maxR = Math.min(sw * 0.5, sh * 0.5);
+        const rTL = clamp(tl || 0, 0, maxR);
+        const rTR = clamp(tr !== undefined ? tr : rTL, 0, maxR);
+        const rBR = clamp(br !== undefined ? br : rTL, 0, maxR);
+        const rBL = clamp(bl !== undefined ? bl : rTL, 0, maxR);
+
+        c.beginPath();
+        c.moveTo(x + rTL, y);
+        c.lineTo(x + sw - rTR, y);
+        c.quadraticCurveTo(x + sw, y, x + sw, y + rTR);
+        c.lineTo(x + sw, y + sh - rBR);
+        c.quadraticCurveTo(x + sw, y + sh, x + sw - rBR, y + sh);
+        c.lineTo(x + rBL, y + sh);
+        c.quadraticCurveTo(x, y + sh, x, y + sh - rBL);
+        c.lineTo(x, y + rTL);
+        c.quadraticCurveTo(x, y, x + rTL, y);
+        c.closePath();
+      }
+
+      // ============================================================
+      // EXACT PARTIMOS LOGO & VECTOR PRIMITIVES
+      // ============================================================
+
+      function drawPartimosBench(cx, cy, halfSpan, scale, wheelProg, wheelAngle) {
+        const s = safeS(scale);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(s, s);
+
+        const legW = 28;
+        const outerX = Math.max(legW + 10, halfSpan);
+        const innerX = outerX - legW;
+        const outerTopY = -16;
+        const legBottomY = 26;
+        const innerJunctionY = 6;
+        const r = 7;
+
+        // 1. Simple flat wheels underneath the outer legs (NO car parts)
+        if (wheelProg > 0.005) {
+          const wp = Math.max(0, easeOutBack(wheelProg, 1.3));
+          const wheelR = safeR(13.5 * wp);
+          const wheelY = legBottomY + 6 * wp;
+          const wheelXs = [-(outerX - legW * 0.52), outerX - legW * 0.52];
+
+          for (let i = 0; i < wheelXs.length; i++) {
+            ctx.save();
+            ctx.translate(wheelXs[i], wheelY);
+            ctx.rotate(wheelAngle);
+
+            ctx.fillStyle = C.espresso;
+            ctx.beginPath();
+            ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = C.alabaster;
+            ctx.beginPath();
+            ctx.arc(0, 0, safeR(wheelR * 0.34), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = C.espresso;
+            ctx.beginPath();
+            ctx.arc(wheelR * 0.16, 0, safeR(wheelR * 0.09), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+          }
+        }
+
+        // 2. Exact Curved Espresso Bench Silhouette
+        ctx.fillStyle = C.espresso;
+        ctx.beginPath();
+        ctx.moveTo(-outerX, outerTopY + r);
+        ctx.quadraticCurveTo(-outerX, outerTopY, -outerX + r * 0.85, outerTopY + 2.5);
+        ctx.bezierCurveTo(
+          -outerX * 0.42, 19,
+          outerX * 0.42, 19,
+          outerX - r * 0.85, outerTopY + 2.5
+        );
+        ctx.quadraticCurveTo(outerX, outerTopY, outerX, outerTopY + r);
+        ctx.lineTo(outerX, legBottomY - r);
+        ctx.quadraticCurveTo(outerX, legBottomY, outerX - r, legBottomY);
+        ctx.lineTo(innerX + r, legBottomY);
+        ctx.quadraticCurveTo(innerX, legBottomY, innerX, legBottomY - r);
+        ctx.lineTo(innerX, innerJunctionY);
+        ctx.bezierCurveTo(
+          innerX * 0.42, 27,
+          -innerX * 0.42, 27,
+          -innerX, innerJunctionY
+        );
+        ctx.lineTo(-innerX, legBottomY - r);
+        ctx.quadraticCurveTo(-innerX, legBottomY, -innerX - r, legBottomY);
+        ctx.lineTo(-outerX + r, legBottomY);
+        ctx.quadraticCurveTo(-outerX, legBottomY, -outerX, legBottomY - r);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawBlueHead(x, y, radius, tilt, eyeX, eyeY, blink, alpha) {
+        const a = clamp(alpha !== undefined ? alpha : 1, 0, 1);
+        if (a <= 0.005) return;
+        const r = safeR(radius);
+
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(x, y);
+        ctx.rotate(tilt || 0);
+
+        ctx.fillStyle = C.blue;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        const spacing = r * 0.34;
+        const baseY = -r * 0.04 + (eyeY || 0) * (r * 0.14);
+        const offsetX = (eyeX || 0) * (r * 0.15);
+        const b = clamp(blink || 0, 0, 1);
+        const eyeRx = safeR(r * 0.185);
+        const eyeRy = safeR(r * 0.205 * (1 - b * 0.88));
+
+        for (let side = -1; side <= 1; side += 2) {
+          const ex = side * spacing + offsetX;
+
+          if (b > 0.78) {
+            ctx.strokeStyle = C.white;
+            ctx.lineWidth = Math.max(1.5, r * 0.11);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(ex, baseY + r * 0.04, safeR(r * 0.14), Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = C.white;
+            ctx.beginPath();
+            ctx.ellipse(ex, baseY, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const pRx = safeR(r * 0.095);
+            const pRy = safeR(r * 0.095 * (1 - b * 0.72));
+            const px = ex + (eyeX || 0) * (r * 0.055);
+            const py = baseY + (eyeY || 0) * (r * 0.055);
+
+            ctx.fillStyle = C.espresso;
+            ctx.beginPath();
+            ctx.ellipse(px, py, pRx, pRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawSparkle(x, y, size, color, alpha, rot) {
+        const a = clamp(alpha, 0, 1);
+        if (a <= 0.01 || size <= 0.5) return;
+
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(x, y);
+        ctx.rotate(rot || 0);
+        ctx.fillStyle = color;
+
+        const inner = size * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.quadraticCurveTo(inner * 0.4, -inner * 0.4, size, 0);
+        ctx.quadraticCurveTo(inner * 0.4, inner * 0.4, 0, size);
+        ctx.quadraticCurveTo(-inner * 0.4, inner * 0.4, -size, 0);
+        ctx.quadraticCurveTo(-inner * 0.4, -inner * 0.4, 0, -size);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCloud(x, y, scale, alpha) {
+        const s = safeS(scale);
+        ctx.save();
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.fillStyle = C.white;
+
+        ctx.beginPath();
+        ctx.moveTo(-54, 12);
+        ctx.lineTo(54, 12);
+        ctx.arc(38, 2, safeR(10), Math.PI * 0.5, -Math.PI * 0.45, true);
+        ctx.arc(16, -6, safeR(17), 0.1, Math.PI * 1.05, true);
+        ctx.arc(-12, -10, safeR(22), -0.15, Math.PI * 1.1, true);
+        ctx.arc(-38, 1, safeR(12), -Math.PI * 0.3, Math.PI * 0.5, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPalm(x, groundY, scale, color) {
+        const s = safeS(scale);
+        ctx.save();
+        ctx.translate(x, groundY);
+        ctx.scale(s, s);
+        ctx.fillStyle = color;
+
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.quadraticCurveTo(-2, -48, 8, -96);
+        ctx.lineTo(13, -95);
+        ctx.quadraticCurveTo(4, -48, 3, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        const fronds = [
+          { a: -2.55, l: 42, h: 12 },
+          { a: -1.85, l: 46, h: 10 },
+          { a: -0.95, l: 44, h: 11 },
+          { a: -0.25, l: 40, h: 13 },
+          { a: 0.45, l: 34, h: 11 }
+        ];
+
+        ctx.translate(10.5, -95);
+        for (let i = 0; i < fronds.length; i++) {
+          const f = fronds[i];
+          ctx.save();
+          ctx.rotate(f.a);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(f.l * 0.5, -f.h, f.l, 4);
+          ctx.quadraticCurveTo(f.l * 0.5, -f.h * 0.35, 0, 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 30-SECOND CONTINUOUS LINEAR SCENE RENDERER
+      // ============================================================
+      function renderScene(t) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = C.white;
+        ctx.fillRect(0, 0, W, H);
+
+        const unit = Math.min(1, W / 375);
+        const cx = W * 0.5;
+        const logoCenterY = H * 0.54;
+        const horizonY = H * 0.60;
+        const roadTopY = H * 0.72;
+        const roadH = H * 0.145;
+
+        const stageReveal = easeInOutCubic(range(t, 2.5, 3.4));
+        const highNoonShift = easeInOutCubic(range(t, 9.5, 10.6));
+        const goldenShift = easeInOutCubic(range(t, 17.5, 19.0));
+
+        // LAYER 1: SKY, SUN, SEA, MOUNTAINS, HILLS, PALMS, ROAD
+        if (stageReveal > 0.001) {
+          ctx.save();
+          ctx.globalAlpha = stageReveal;
+
+          const topSky = lerpColor(C.sky, '#69B8FF', highNoonShift * (1 - goldenShift));
+          const midSky = lerpColor(
+            C.alabaster,
+            lerpColor('#E7F4FF', C.apricot, goldenShift),
+            Math.max(highNoonShift * 0.5, goldenShift)
+          );
+          const bottomSky = lerpColor(C.alabaster, '#FFE7C7', goldenShift);
+
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+          skyGrad.addColorStop(0, topSky);
+          skyGrad.addColorStop(0.68, midSky);
+          skyGrad.addColorStop(1, bottomSky);
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, W, horizonY + 2);
+
+          const sunAppear = easeOutCubic(range(t, 9.5, 10.6));
+          if (sunAppear > 0.005) {
+            const sunX = lerp(W * 0.77, W * 0.68, goldenShift);
+            const sunY = lerp(horizonY + 28, lerp(H * 0.24, horizonY - 12, goldenShift), sunAppear);
+            const sunR = safeR(lerp(32, 62, goldenShift) * sunAppear * unit);
+
+            if (goldenShift > 0.05) {
+              const pulse = Math.sin(t * 2.6) * 4;
+              ctx.fillStyle = 'rgba(255, 212, 92, 0.18)';
+              ctx.beginPath();
+              ctx.arc(sunX, sunY, safeR(sunR + 32 * unit + pulse), 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = 'rgba(255, 150, 79, 0.22)';
+              ctx.beginPath();
+              ctx.arc(sunX, sunY, safeR(sunR + 16 * unit + pulse * 0.6), 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = C.marigold;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const cloudDrift1 = ((t * 11) % (W + 160)) - 80;
+          const cloudDrift2 = (((t * 7.5) + W * 0.55) % (W + 160)) - 80;
+          drawCloud(W - cloudDrift1, H * 0.20, 0.84 * unit, 0.94);
+          drawCloud(W - cloudDrift2, H * 0.31, 0.60 * unit, 0.85);
+
+          ctx.fillStyle = lerpColor(C.sea, '#3EC4D6', goldenShift * 0.45);
+          ctx.fillRect(0, horizonY, W, H * 0.14);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.76)';
+          const glintShift = Math.sin(t * 2.2) * 8;
+          drawRoundedRect(ctx, W * 0.15 + glintShift, horizonY + 12, 34 * unit, 3, 2);
+          ctx.fill();
+          drawRoundedRect(ctx, W * 0.58 - glintShift * 0.8, horizonY + 22, 46 * unit, 3, 2);
+          ctx.fill();
+          drawRoundedRect(ctx, W * 0.42 + glintShift * 0.5, horizonY + 8, 22 * unit, 2.5, 2);
+          ctx.fill();
+
+          if (goldenShift > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = stageReveal * goldenShift;
+            ctx.fillStyle = C.lilac;
+            const mtnScroll = ((Math.max(0, t - 17.5)) * 14) % W;
+            for (let rep = -1; rep <= 1; rep++) {
+              const bx = rep * W - mtnScroll;
+              ctx.beginPath();
+              ctx.moveTo(bx, horizonY);
+              ctx.lineTo(bx + W * 0.18, horizonY - 34 * unit);
+              ctx.quadraticCurveTo(bx + W * 0.24, horizonY - 41 * unit, bx + W * 0.30, horizonY - 32 * unit);
+              ctx.lineTo(bx + W * 0.52, horizonY - 11 * unit);
+              ctx.lineTo(bx + W * 0.74, horizonY - 42 * unit);
+              ctx.quadraticCurveTo(bx + W * 0.80, horizonY - 48 * unit, bx + W * 0.86, horizonY - 38 * unit);
+              ctx.lineTo(bx + W, horizonY);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          const hillScroll = t > 9.5 ? ((t - 9.5) * (goldenShift > 0.2 ? 46 : 24)) % W : 0;
+
+          if (highNoonShift > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = stageReveal * highNoonShift;
+            ctx.fillStyle = C.emerald;
+            for (let rep = -1; rep <= 1; rep++) {
+              const hx = rep * W - hillScroll * 0.65;
+              ctx.beginPath();
+              ctx.moveTo(hx, roadTopY + 6);
+              ctx.lineTo(hx, horizonY + 26);
+              ctx.bezierCurveTo(hx + W * 0.3, horizonY - 12, hx + W * 0.65, horizonY + 34, hx + W, horizonY + 26);
+              ctx.lineTo(hx + W, roadTopY + 6);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          ctx.fillStyle = C.sage;
+          if (t < 9.5) {
+            ctx.beginPath();
+            ctx.moveTo(W * 0.25, H);
+            ctx.quadraticCurveTo(W * 0.68, horizonY + 4, W + 10, horizonY + 22);
+            ctx.lineTo(W + 10, H);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            for (let rep = -1; rep <= 1; rep++) {
+              const hx = rep * W - hillScroll;
+              ctx.beginPath();
+              ctx.moveTo(hx, roadTopY + 8);
+              ctx.lineTo(hx, horizonY + 34);
+              ctx.bezierCurveTo(hx + W * 0.35, horizonY + 46, hx + W * 0.72, horizonY + 8, hx + W, horizonY + 34);
+              ctx.lineTo(hx + W, roadTopY + 8);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          if (goldenShift > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = stageReveal * goldenShift;
+            const palmSpan = W * 1.3;
+            const palmScroll = ((Math.max(0, t - 17.5)) * 126) % palmSpan;
+            const palmPositions = [0.16, 0.58, 0.94];
+            for (let i = 0; i < palmPositions.length; i++) {
+              let px = palmPositions[i] * palmSpan - palmScroll;
+              if (px < -70) px += palmSpan;
+              drawPalm(px, roadTopY + 2, (i % 2 === 0 ? 0.88 : 0.70) * unit, C.espresso);
+            }
+            ctx.restore();
+          }
+
+          const roadReveal = easeOutCubic(range(t, 9.55, 10.5));
+          if (roadReveal > 0.001) {
+            const slideOffset = (1 - roadReveal) * (H - roadTopY);
+            ctx.save();
+            ctx.translate(0, slideOffset);
+
+            ctx.fillStyle = C.alabaster;
+            ctx.fillRect(0, roadTopY, W, H - roadTopY + 10);
+
+            ctx.fillStyle = C.road;
+            ctx.fillRect(0, roadTopY, W, roadH);
+
+            ctx.fillStyle = C.white;
+            const dashCycle = 84 * unit;
+            const dashOffset = t > 10.0 ? ((t - 10.0) * 165) % dashCycle : 0;
+            const dashY = roadTopY + roadH * 0.5 - 2.5;
+            for (let dx = -dashCycle; dx < W + dashCycle; dx += dashCycle) {
+              drawRoundedRect(ctx, dx - dashOffset, dashY, 36 * unit, 5, 2.5);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // LAYER 2: OPENING & CLOSING ALABASTER HALO
+        const openHalo = (1 - stageReveal) * easeOutCubic(range(t, 0.35, 1.5));
+        const closeHalo = easeInOutCubic(range(t, 26.8, 27.6));
+        const totalHalo = Math.max(openHalo, closeHalo);
+
+        if (totalHalo > 0.005) {
+          const breathe = Math.sin(t * 2.4) * 5;
+          ctx.save();
+          ctx.globalAlpha = totalHalo;
+          ctx.fillStyle = C.alabaster;
+          ctx.beginPath();
+          ctx.arc(cx, logoCenterY, safeR((126 + breathe) * unit), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // LAYER 3: ACT 1 WHITE DOTTED ROUTE CURVES
+        if (t >= 3.1 && t <= 7.3) {
+          const drawProg = easeInOutCubic(range(t, 3.2, 6.2));
+          const fadeOut = 1 - easeInOutCubic(range(t, 6.2, 7.1));
+          if (fadeOut > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = fadeOut * 0.92;
+            ctx.strokeStyle = C.white;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.setLineDash([5, 9]);
+
+            const steps = Math.max(1, Math.floor(36 * drawProg));
+
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const p = i / 36;
+              const rx = lerp(-24, cx - 44 * unit, p);
+              const ry = lerp(H * 0.25, logoCenterY - 38 * unit, p) - Math.sin(p * Math.PI) * 32 * unit;
+              if (i === 0) ctx.moveTo(rx, ry);
+              else ctx.lineTo(rx, ry);
+            }
+            ctx.stroke();
+
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const p = i / 36;
+              const rx = lerp(W + 24, cx + 44 * unit, p);
+              const ry = lerp(H * 0.33, logoCenterY - 38 * unit, p) - Math.sin(p * Math.PI) * 28 * unit;
+              if (i === 0) ctx.moveTo(rx, ry);
+              else ctx.lineTo(rx, ry);
+            }
+            ctx.stroke();
+
+            ctx.restore();
+          }
+        }
+
+        // LAYER 4: BENCH / BENCH-CAR & HEADS
+        const stretchIn = clamp(easeOutBack(range(t, 10.2, 12.0), 1.25), 0, 1.12);
+        const stretchOut = easeInOutCubic(range(t, 25.2, 26.8));
+        const vehicleMorph = clamp(stretchIn * (1 - stretchOut), 0, 1);
+
+        const roadBenchY = roadTopY - 24 * unit;
+        const baseBenchY = lerp(
+          logoCenterY + 26 * unit,
+          roadBenchY,
+          easeInOutCubic(range(t, 9.6, 10.5)) * (1 - stretchOut)
+        );
+
+        const isCruising = vehicleMorph > 0.2;
+        const cruiseBob = isCruising ? Math.sin(t * 9.5) * 2.0 * vehicleMorph : Math.sin(t * 2.5) * 1.4;
+
+        let benchAlpha = 1;
+        let benchOffsetY = 0;
+        let benchScale = unit;
+        if (t >= 2.5 && t < 6.2) {
+          benchAlpha = 1 - easeInOutCubic(range(t, 2.5, 3.1));
+          benchOffsetY = -16 * (1 - benchAlpha);
+        } else if (t >= 6.2 && t < 7.5) {
+          const pop = easeOutBack(range(t, 6.2, 7.3), 1.38);
+          benchAlpha = clamp(range(t, 6.2, 6.55), 0, 1);
+          benchOffsetY = (1 - pop) * 34 * unit;
+          benchScale = safeS(lerp(0.84, 1, pop) * unit);
+        }
+
+        const halfSpan = lerp(84, 126, vehicleMorph);
+        const wheelSpin = t > 10.2 ? (t - 10.2) * 7.5 : 0;
+
+        if (benchAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = clamp(benchAlpha, 0, 1);
+          drawPartimosBench(
+            cx,
+            baseBenchY + benchOffsetY + cruiseBob,
+            halfSpan,
+            benchScale,
+            vehicleMorph,
+            wheelSpin
+          );
+          ctx.restore();
+        }
+
+        const headR = safeR(lerp(24, 20.5, vehicleMorph) * unit);
+        const seatedY = baseBenchY + benchOffsetY + cruiseBob - lerp(38, 30, vehicleMorph) * unit;
+
+        const segLit = [
+          clamp(easeOutBack(range(t, 14.4, 14.85), 1.3), 0, 1.15),
+          clamp(easeOutBack(range(t, 14.9, 15.35), 1.3), 0, 1.15),
+          clamp(easeOutBack(range(t, 15.4, 15.85), 1.3), 0, 1.15),
+          clamp(easeOutBack(range(t, 15.9, 16.35), 1.3), 0, 1.15)
+        ];
+
+        function segBounce(idx) {
+          const p = clamp(segLit[idx], 0, 1);
+          if (p <= 0 || p >= 1) return 0;
+          return -Math.sin(p * Math.PI) * 11 * unit;
+        }
+
+        const pairGap = lerp(44, 24, vehicleMorph) * unit;
+        let leftX = cx - pairGap;
+        let leftY = seatedY + segBounce(1);
+        let rightX = cx + pairGap;
+        let rightY = seatedY + segBounce(2);
+        let leftTilt = 0;
+        let rightTilt = 0;
+        let eyeX = 0;
+        let eyeY = 0;
+
+        if (t < 2.5) {
+          const glance = Math.sin(range(t, 0.8, 2.1) * Math.PI);
+          eyeX = glance * 0.62;
+          leftTilt = glance * 0.08;
+          rightTilt = -glance * 0.08;
+        }
+
+        if (t >= 2.5 && t < 6.25) {
+          const p = easeInOutCubic(range(t, 3.2, 6.2));
+          leftX = lerp(-24, cx - 44 * unit, p);
+          leftY = lerp(H * 0.25, logoCenterY - 38 * unit, p) - Math.sin(p * Math.PI) * 32 * unit;
+          rightX = lerp(W + 24, cx + 44 * unit, p);
+          rightY = lerp(H * 0.33, logoCenterY - 38 * unit, p) - Math.sin(p * Math.PI) * 28 * unit;
+          eyeX = p < 0.94 ? 0.52 : 0;
+        }
+
+        if (t >= 7.5 && t <= 9.3) {
+          const tiltWave = Math.sin(range(t, 7.5, 9.3) * Math.PI);
+          leftTilt = tiltWave * 0.1;
+          rightTilt = -tiltWave * 0.1;
+          eyeX = tiltWave * 0.5;
+        }
+
+        if (t >= 22.5 && t <= 24.4) {
+          const lookUp = Math.sin(range(t, 22.5, 24.4) * Math.PI);
+          eyeY = -lookUp * 0.78;
+        }
+
+        const blink = Math.max(
+          blinkAt(t, 1.05),
+          blinkAt(t, 8.0),
+          blinkAt(t, 13.7),
+          blinkAt(t, 23.3),
+          blinkAt(t, 28.0)
+        );
+
+        drawBlueHead(leftX, leftY, headR, leftTilt, eyeX, eyeY, blink, 1);
+        drawBlueHead(rightX, rightY, headR, rightTilt, -eyeX, eyeY, blink, 1);
+
+        const hopIn3 = easeOutCubic(range(t, 12.0, 13.0));
+        const hopIn4 = easeOutCubic(range(t, 12.6, 13.8));
+        const hopOut = easeInOutCubic(range(t, 24.9, 26.0));
+        const outerX = 72 * unit;
+
+        if (hopIn3 > 0.005 && hopOut < 0.995) {
+          const p = hopIn3 * (1 - hopOut);
+          const hx = lerp(-32, cx - outerX, p);
+          const hy = seatedY - Math.sin(p * Math.PI) * 54 * unit + segBounce(0);
+          drawBlueHead(hx, hy, headR, 0, 0.32, eyeY, blink, 1);
+        }
+
+        if (hopIn4 > 0.005 && hopOut < 0.995) {
+          const p = hopIn4 * (1 - hopOut);
+          const hx = lerp(W + 32, cx + outerX, p);
+          const hy = seatedY - Math.sin(p * Math.PI) * 54 * unit + segBounce(3);
+          drawBlueHead(hx, hy, headR, 0, -0.32, eyeY, blink, 1);
+        }
+
+        // LAYER 5: ACT 2 COST-SPLIT PILL BAR
+        const barIn = clamp(easeOutBack(range(t, 13.8, 14.35), 1.25), 0, 1.15);
+        const barOut = easeInOutCubic(range(t, 17.2, 17.8));
+        const barVis = clamp(barIn * (1 - barOut), 0, 1);
+
+        if (barVis > 0.01) {
+          const barW = 208 * unit;
+          const barH = 14 * unit;
+          const barX = cx - barW * 0.5;
+          const barY = roadTopY + roadH + 15 * unit + (1 - barVis) * 18;
+
+          ctx.save();
+          ctx.globalAlpha = barVis;
+
+          ctx.fillStyle = C.white;
+          drawRoundedRect(ctx, barX - 4, barY - 4, barW + 8, barH + 8, 999);
+          ctx.fill();
+
+          const gap = 5 * unit;
+          const segW = (barW - gap * 3) / 4;
+
+          for (let i = 0; i < 4; i++) {
+            const sx = barX + i * (segW + gap);
+            const lit = clamp(segLit[i], 0, 1);
+
+            ctx.fillStyle = '#EAE4DA';
+            drawRoundedRect(ctx, sx, barY, segW, barH, 999);
+            ctx.fill();
+
+            if (lit > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = barVis * lit;
+              ctx.fillStyle = C.marigold;
+              drawRoundedRect(ctx, sx, barY, segW, barH, 999);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+
+          const spark2 = Math.sin(range(t, 16.2, 17.2) * Math.PI);
+          if (spark2 > 0.01) {
+            drawSparkle(cx + outerX + 18 * unit, seatedY - 30 * unit, 11 * spark2 * unit, C.coral, spark2, t * 1.4);
+          }
+        }
+
+        // LAYER 6: ACT 3 EMERALD VERIFICATION BADGE
+        const badgeIn = clamp(easeOutBack(range(t, 20.0, 20.7), 1.4), 0, 1.15);
+        const badgeOut = easeInOutCubic(range(t, 24.3, 24.8));
+        const badgeVis = clamp(badgeIn * (1 - badgeOut), 0, 1);
+
+        if (badgeVis > 0.01) {
+          const bx = cx;
+          const by = seatedY - 62 * unit;
+          const br = safeR(22 * badgeVis * unit);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 212, 92, 0.34)';
+          ctx.beginPath();
+          ctx.arc(bx, by, safeR(br + 9 * badgeVis * unit), 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = C.emerald;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+
+          const checkProg = easeOutCubic(range(t, 20.4, 21.1));
+          if (checkProg > 0.01) {
+            ctx.strokeStyle = C.white;
+            ctx.lineWidth = Math.max(1.5, 3.8 * badgeVis * unit);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const p1 = { x: bx - 8.5 * badgeVis * unit, y: by + 0.5 * badgeVis * unit };
+            const p2 = { x: bx - 2.2 * badgeVis * unit, y: by + 6.8 * badgeVis * unit };
+            const p3 = { x: bx + 9.5 * badgeVis * unit, y: by - 6.2 * badgeVis * unit };
+
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            if (checkProg < 0.42) {
+              const s = checkProg / 0.42;
+              ctx.lineTo(lerp(p1.x, p2.x, s), lerp(p1.y, p2.y, s));
+            } else {
+              const s = (checkProg - 0.42) / 0.58;
+              ctx.lineTo(p2.x, p2.y);
+              ctx.lineTo(lerp(p2.x, p3.x, s), lerp(p2.y, p3.y, s));
+            }
+            ctx.stroke();
+          }
+
+          const bSpark = Math.sin(range(t, 20.6, 22.3) * Math.PI);
+          if (bSpark > 0.01) {
+            drawSparkle(bx - 36 * unit, by - 10 * unit, 9.5 * bSpark * unit, C.coral, bSpark, 0.2);
+            drawSparkle(bx + 38 * unit, by + 6 * unit, 8 * bSpark * unit, C.coral, bSpark, -0.3);
+          }
+
+          ctx.restore();
+        }
+
+        // LAYER 7: ACT 4 IRIS RETURN
+        if (t >= 24.8 && t <= 27.25) {
+          const irisClose = easeInOutCubic(range(t, 24.8, 26.3));
+          const irisFade = 1 - easeInOutCubic(range(t, 26.3, 27.2));
+          const maxR = Math.hypot(W, H) * 0.72;
+          const holeR = Math.max(0, lerp(maxR, 0, irisClose));
+
+          if (irisFade > 0.005) {
+            ctx.save();
+            ctx.globalAlpha = irisFade;
+
+            ctx.fillStyle = C.white;
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            if (holeR > 0.6) {
+              ctx.arc(cx, logoCenterY, safeR(holeR), 0, Math.PI * 2, true);
+            }
+            ctx.fill();
+
+            if (holeR > 4) {
+              ctx.strokeStyle = C.apricot;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(cx, logoCenterY, safeR(holeR + 2), 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.strokeStyle = C.sea;
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(cx, logoCenterY, safeR(holeR + 6), 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            ctx.restore();
+          }
+        }
+
+        if (t >= 28.1 && t <= 29.4) {
+          const endSpark = Math.sin(range(t, 28.1, 29.4) * Math.PI);
+          drawSparkle(cx + 68 * unit, logoCenterY - 58 * unit, 10 * endSpark * unit, C.marigold, endSpark, 0.15);
+        }
+      }
+
+      // ============================================================
+      // UI SYNCHRONIZATION
+      // ============================================================
+      const COPY_STATES = [
+        { id: 0, start: 0.0, end: 2.5, html: '' },
+        { id: 1, start: 2.5, end: 9.5, html: 'Viaja acompañado en <span class="blue">tu misma ruta.</span>' },
+        { id: 2, start: 9.5, end: 17.5, html: 'Divide <span class="blue">gasolina y mantenimiento</span> por igual.' },
+        { id: 3, start: 17.5, end: 24.5, html: 'Comunidad <span class="blue">verificada</span> en cada kilómetro.' },
+        { id: 4, start: 24.5, end: 30.1, html: 'Publica o reserva <span class="blue">tu asiento</span> hoy.' }
+      ];
+
+      function getActNumber(t) {
+        if (t < 2.5) return 0;
+        if (t < 9.5) return 1;
+        if (t < 17.5) return 2;
+        if (t < 24.5) return 3;
+        return 4;
+      }
+
+      function syncUI(t) {
+        timecodeEl.textContent = `${t.toFixed(1).padStart(4, '0')}s / 30.0s`;
+        scrubberEl.value = t.toFixed(2);
+
+        const act = getActNumber(t);
+        actBadgeEl.textContent = act === 0 ? 'Intro' : `Act ${act}`;
+
+        for (let i = 0; i < actPills.length; i++) {
+          const num = i + 1;
+          actPills[i].classList.toggle('active', act === num);
+          actPills[i].classList.toggle('completed', act > num);
+        }
+
+        skipBtn.classList.toggle('hidden', act === 4);
+
+        let copy = COPY_STATES[COPY_STATES.length - 1];
+        for (let i = 0; i < COPY_STATES.length; i++) {
+          if (t >= COPY_STATES[i].start && t < COPY_STATES[i].end) {
+            copy = COPY_STATES[i];
+            break;
+          }
+        }
+
+        if (activeCopyId !== copy.id) {
+          activeCopyId = copy.id;
+          if (!copy.html) {
+            headlineWrap.classList.add('hidden-text');
+          } else {
+            headlineWrap.classList.add('hidden-text');
+            setTimeout(() => {
+              if (activeCopyId === copy.id) {
+                headlineEl.innerHTML = copy.html;
+                headlineWrap.classList.remove('hidden-text');
+              }
+            }, 110);
+          }
+        }
+
+        const showNext = t >= 2.5 && t < 24.5;
+        const showAuth = t >= 24.5;
+        nextGroup.classList.toggle('is-hidden', !showNext);
+        authGroup.classList.toggle('is-hidden', !showAuth);
+      }
+
+      // ============================================================
+      // 60FPS ANIMATION LOOP
+      // ============================================================
+      function tick(now) {
+        requestAnimationFrame(tick);
+
+        try {
+          if (lastTime === null) lastTime = now;
+          const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+          lastTime = now;
+
+          if (isPlaying) {
+            currentTime += dt;
+            if (currentTime >= DURATION) {
+              currentTime = DURATION;
+              setPlaying(false);
+            }
+          }
+
+          renderScene(currentTime);
+          syncUI(currentTime);
+        } catch (err) {
+          console.error('Frame error safely caught:', err);
+        }
+      }
+
+      function setPlaying(next) {
+        isPlaying = next;
+        playIcon.style.display = isPlaying ? 'none' : 'block';
+        pauseIcon.style.display = isPlaying ? 'block' : 'none';
+      }
+
+      function jumpTo(seconds, autoPlay) {
+        currentTime = clamp(seconds, 0, DURATION);
+        lastTime = null;
+        if (autoPlay && currentTime < DURATION) setPlaying(true);
+        renderScene(currentTime);
+        syncUI(currentTime);
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      playPauseBtn.addEventListener('click', () => {
+        if (currentTime >= DURATION && !isPlaying) jumpTo(0, true);
+        else setPlaying(!isPlaying);
+      });
+
+      restartBtn.addEventListener('click', () => jumpTo(0, true));
+
+      scrubberEl.addEventListener('input', (e) => {
+        setPlaying(false);
+        jumpTo(parseFloat(e.target.value), false);
+      });
+
+      skipBtn.addEventListener('click', () => jumpTo(24.5, true));
+
+      nextBtn.addEventListener('click', () => {
+        const act = getActNumber(currentTime);
+        if (act <= 1) jumpTo(9.5, true);
+        else if (act === 2) jumpTo(17.5, true);
+        else jumpTo(24.5, true);
+      });
+
+      actPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          jumpTo(parseFloat(pill.dataset.jump), true);
+        });
+      });
+
+      signupBtn.addEventListener('click', () => showToast('Partimos — Crear cuenta'));
+      loginBtn.addEventListener('click', () => showToast('Partimos — Iniciar sesión'));
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
